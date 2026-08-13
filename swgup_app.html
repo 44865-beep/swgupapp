@@ -1,0 +1,1621 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SWGUP - สังคมแห่งการแบ่งปัน</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#FF1493', // Vibrant Pink
+                        secondary: '#FFB8C1', // Pale Pink
+                        dark: '#000000', // Deep Black
+                        light: '#FFF8F0', // Pearl White
+                        muted: '#555555', // Slate Grey
+                        success: '#10B981',
+                        warning: '#F59E0B',
+                        danger: '#EF4444'
+                    },
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'soft': '0 4px 20px -2px rgba(255, 20, 147, 0.1)',
+                        'card': '0 10px 25px -5px rgba(0, 0, 0, 0.05)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #FFF8F0; -webkit-tap-highlight-color: transparent; }
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+        .glass-nav { background: rgba(255, 248, 240, 0.9); backdrop-filter: blur(10px); }
+        
+        /* Modal Transitions */
+        .modal-enter { opacity: 0; transform: scale(0.95) translateY(10px); }
+        .modal-enter-active { opacity: 1; transform: scale(1) translateY(0); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        @keyframes scan {
+            0%, 100% { top: 0; }
+            50% { top: 100%; }
+        }
+    </style>
+</head>
+<body class="text-dark font-sans antialiased pb-20 md:pb-0 md:pl-64" id="app-body">
+
+    <!-- Desktop Sidebar -->
+    <aside id="desktop-sidebar" class="hidden flex-col w-64 h-screen fixed top-0 left-0 bg-white border-r border-gray-200 z-40 transition-transform">
+        <div class="p-6">
+            <h1 class="text-3xl font-bold text-primary tracking-tighter">SWG<span class="text-dark">UP</span></h1>
+            <p class="text-xs text-muted mt-1">แลกเปลี่ยน แบ่งปัน ยืมสิ่งของ</p>
+        </div>
+        
+        <nav class="flex-1 px-4 space-y-2 mt-2 overflow-y-auto">
+            <a href="#" onclick="app.navigate('home')" class="nav-item flex items-center px-4 py-3 text-dark hover:bg-secondary/20 rounded-xl transition-colors active-nav" data-view="home">
+                <i class="fas fa-home w-6"></i> <span class="font-medium ml-3">หน้าแรก</span>
+            </a>
+            <a href="#" onclick="app.openAddItemModal()" class="flex items-center px-4 py-3 text-white bg-primary hover:bg-[#E01080] rounded-xl transition-colors shadow-soft my-3">
+                <i class="fas fa-plus-circle w-6"></i> <span class="font-medium ml-3 text-sm">เพิ่มของ / ลงประกาศ</span>
+            </a>
+            <a href="#" onclick="app.navigate('chat')" class="nav-item flex items-center px-4 py-3 text-muted hover:bg-secondary/20 rounded-xl transition-colors relative" data-view="chat">
+                <i class="fas fa-comments w-6"></i> <span class="font-medium ml-3">แชตสนทนา</span>
+                <span id="unread-chat-badge" class="ml-auto bg-primary text-white text-[10px] px-2 py-0.5 rounded-full font-bold hidden">1</span>
+            </a>
+            <a href="#" onclick="app.navigate('explore')" class="nav-item flex items-center px-4 py-3 text-muted hover:bg-secondary/20 rounded-xl transition-colors" data-view="explore">
+                <i class="fas fa-compass w-6"></i> <span class="font-medium ml-3">สำรวจ</span>
+            </a>
+            <a href="#" onclick="app.navigate('trades')" class="nav-item flex items-center px-4 py-3 text-muted hover:bg-secondary/20 rounded-xl transition-colors" data-view="trades">
+                <i class="fas fa-handshake w-6"></i> <span class="font-medium ml-3">การแลกเปลี่ยน</span>
+            </a>
+            <a href="#" onclick="app.navigate('wallet')" class="nav-item flex items-center px-4 py-3 text-muted hover:bg-secondary/20 rounded-xl transition-colors" data-view="wallet">
+                <i class="fas fa-coins w-6"></i> <span class="font-medium ml-3">SwagCoin</span>
+            </a>
+            <a href="#" onclick="app.logout()" class="flex items-center px-4 py-3 text-danger hover:bg-red-50 rounded-xl transition-colors mt-auto">
+                <i class="fas fa-sign-out-alt w-6"></i> <span class="font-medium ml-3">ออกจากระบบ</span>
+            </a>
+        </nav>
+
+        <div class="p-4 border-t border-gray-100">
+            <div onclick="app.navigate('profile')" class="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-xl cursor-pointer transition">
+                <img id="sidebar-avatar" src="https://placehold.co/100x100/FF1493/FFF8F0?text=A" alt="Profile" class="w-10 h-10 rounded-full border border-gray-200">
+                <div class="overflow-hidden">
+                    <p id="sidebar-username" class="text-sm font-semibold text-dark truncate">Loading...</p>
+                    <p class="text-xs text-muted flex items-center gap-1">
+                        <i class="fas fa-star text-warning"></i> <span id="sidebar-rating">5.0</span> • <span id="sidebar-trust">--</span>% Trust
+                    </p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Mobile Topbar -->
+    <header id="mobile-header" class="hidden md:hidden fixed top-0 w-full glass-nav z-40 px-4 py-3 flex justify-between items-center border-b border-gray-100">
+        <h1 class="text-2xl font-bold text-primary tracking-tighter">SWG<span class="text-dark">UP</span></h1>
+        <div class="flex items-center gap-3">
+            <div class="bg-secondary/30 text-primary px-3 py-1 rounded-full text-sm font-bold flex items-center gap-1">
+                <i class="fas fa-coins"></i> <span id="mobile-swag">---</span>
+            </div>
+            <img id="mobile-avatar" src="https://placehold.co/100x100/FF1493/FFF8F0?text=A" onclick="app.navigate('profile')" alt="Profile" class="w-8 h-8 rounded-full border border-gray-200 cursor-pointer">
+        </div>
+    </header>
+
+    <!-- Mobile Bottom Nav -->
+    <nav id="mobile-bottom-nav" class="hidden md:hidden fixed bottom-0 w-full glass-nav z-40 border-t border-gray-200 pb-safe">
+        <div class="flex justify-around items-center p-2">
+            <a href="#" onclick="app.navigate('home')" class="nav-item flex flex-col items-center p-2 text-primary" data-view="home">
+                <i class="fas fa-home text-xl mb-1"></i>
+                <span class="text-[10px] font-medium">หน้าแรก</span>
+            </a>
+            <a href="#" onclick="app.navigate('chat')" class="nav-item flex flex-col items-center p-2 text-muted hover:text-dark transition relative" data-view="chat">
+                <i class="fas fa-comments text-xl mb-1"></i>
+                <span class="text-[10px] font-medium">แชต</span>
+            </a>
+            
+            <!-- Add Button -->
+            <div class="relative -top-5">
+                <button onclick="app.openAddItemModal()" class="w-14 h-14 bg-primary text-white rounded-full flex items-center justify-center shadow-soft transform hover:scale-105 transition border-4 border-white">
+                    <i class="fas fa-plus text-2xl"></i>
+                </button>
+            </div>
+            
+            <a href="#" onclick="app.navigate('trades')" class="nav-item flex flex-col items-center p-2 text-muted hover:text-dark transition" data-view="trades">
+                <i class="fas fa-handshake text-xl mb-1"></i>
+                <span class="text-[10px] font-medium">ดีล</span>
+            </a>
+            <a href="#" onclick="app.navigate('meetup')" class="nav-item flex flex-col items-center p-2 text-muted hover:text-dark transition" data-view="meetup">
+                <i class="fas fa-qrcode text-xl mb-1"></i>
+                <span class="text-[10px] font-medium">นัดรับ</span>
+            </a>
+        </div>
+    </nav>
+
+    <main id="main-content" class="w-full min-h-screen pt-16 md:pt-0">
+        
+        <!-- ==================== VIEW: LOGIN ==================== -->
+        <section id="view-login" class="view-section p-4 flex flex-col items-center justify-center min-h-screen bg-[#FFF8F0] absolute inset-0 z-50">
+            <div class="w-full max-w-sm bg-white p-6 md:p-8 rounded-3xl shadow-card border border-gray-100 text-center">
+                <div class="w-16 h-16 bg-primary rounded-2xl mx-auto flex items-center justify-center shadow-soft mb-4 transform -rotate-6">
+                    <h1 class="text-3xl font-bold text-white tracking-tighter">SWG</h1>
+                </div>
+
+                <!-- Auth Mode Switcher Tabs -->
+                <div class="flex bg-gray-100 p-1 rounded-xl mb-5">
+                    <button id="tab-login-btn" onclick="app.toggleAuthMode('login')" class="flex-1 bg-white shadow-sm text-dark font-bold text-sm py-2 rounded-lg transition-all">
+                        เข้าสู่ระบบ
+                    </button>
+                    <button id="tab-register-btn" onclick="app.toggleAuthMode('register')" class="flex-1 text-muted font-medium text-sm py-2 rounded-lg hover:text-dark transition-all">
+                        สมัครสมาชิก
+                    </button>
+                </div>
+                
+                <!-- Login Form -->
+                <div id="form-login" class="space-y-4">
+                    <h2 class="text-xl font-bold text-dark mb-1">ยินดีต้อนรับกลับมา!</h2>
+                    <p class="text-xs text-muted mb-4">เข้าสู่ระบบเพื่อเริ่มแลกเปลี่ยนสิ่งของ</p>
+                    
+                    <div class="relative">
+                        <i class="fas fa-user absolute left-4 top-3.5 text-gray-400"></i>
+                        <input type="text" id="login-user" value="Alex_K3" class="w-full bg-gray-50 border border-gray-200 rounded-xl py-3 pl-12 pr-4 text-sm focus:outline-none focus:border-primary focus:bg-white transition" placeholder="ชื่อผู้ใช้ หรือ รหัสนักเรียน">
+                    </div>
+                    <div class="relative">
+                        <i class="fas fa-lock absolute left-4 top-3.5 text-gray-400"></i>
+                        <input type="password" id="login-pass" value="password123" class="w-full bg-gray-50 border border-gray-200 rounded-xl py-3 pl-12 pr-4 text-sm focus:outline-none focus:border-primary focus:bg-white transition" placeholder="รหัสผ่าน">
+                    </div>
+                    
+                    <button onclick="app.login()" class="w-full bg-dark text-white rounded-xl py-3.5 font-bold mt-2 shadow-lg hover:bg-gray-800 transition flex items-center justify-center gap-2">
+                        เข้าสู่ระบบ <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+
+                <!-- Registration Form -->
+                <div id="form-register" class="space-y-3 hidden text-left">
+                    <div class="text-center mb-3">
+                        <h2 class="text-xl font-bold text-dark mb-1">สร้างบัญชีใหม่</h2>
+                        <span class="inline-block bg-amber-100 text-amber-800 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-amber-200">
+                            🎉 รับฟรี 100 SwagCoin ต้อนรับสมาชิกใหม่!
+                        </span>
+                    </div>
+
+                    <div>
+                        <label class="text-xs font-bold text-gray-600 mb-1 block">ชื่อ-นามสกุล</label>
+                        <input type="text" id="reg-fullname" placeholder="สมชาย ใจดี" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:border-primary">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-xs font-bold text-gray-600 mb-1 block">รหัสนักเรียน</label>
+                            <input type="text" id="reg-studentid" placeholder="65099" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:border-primary">
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-gray-600 mb-1 block">ชั้นเรียน</label>
+                            <select id="reg-grade" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:border-primary">
+                                <option value="ม.1">ม.1</option>
+                                <option value="ม.2">ม.2</option>
+                                <option value="ม.3">ม.3</option>
+                                <option value="ม.4" selected>ม.4</option>
+                                <option value="ม.5">ม.5</option>
+                                <option value="ม.6">ม.6</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-xs font-bold text-gray-600 mb-1 block">ชื่อผู้ใช้ (Username)</label>
+                        <input type="text" id="reg-username" placeholder="Somchai_M4" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:border-primary">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-xs font-bold text-gray-600 mb-1 block">รหัสผ่าน</label>
+                            <input type="password" id="reg-pass" placeholder="••••••••" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:border-primary">
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-gray-600 mb-1 block">ยืนยันรหัสผ่าน</label>
+                            <input type="password" id="reg-confirm-pass" placeholder="••••••••" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-sm focus:outline-none focus:border-primary">
+                        </div>
+                    </div>
+
+                    <button onclick="app.register()" class="w-full bg-primary text-white rounded-xl py-3 font-bold mt-2 shadow-soft hover:bg-[#E01080] transition flex items-center justify-center gap-2 text-sm">
+                        <i class="fas fa-user-plus"></i> สมัครสมาชิกและรับเหรียญ
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW: HOME ==================== -->
+        <section id="view-home" class="view-section p-4 md:p-8 hidden">
+            <!-- Search Bar & Detailed Filter Trigger -->
+            <div class="relative mb-6 flex gap-2">
+                <div class="relative flex-1">
+                    <input type="text" id="search-input" onkeyup="app.handleSearch(event)" placeholder="ค้นหาสิ่งของ, ทักษะ..." class="w-full bg-white border border-gray-200 rounded-full py-3 pl-12 pr-4 text-sm focus:outline-none focus:border-primary shadow-sm">
+                    <i class="fas fa-search absolute left-4 top-3.5 text-gray-400"></i>
+                </div>
+                <button onclick="ui.showModal('modal-filter')" class="p-3.5 bg-white border border-gray-200 rounded-full text-dark hover:bg-primary hover:text-white hover:border-primary transition shadow-sm flex items-center justify-center">
+                    <i class="fas fa-sliders-h"></i>
+                </button>
+            </div>
+
+            <!-- Active Filters Badge Display -->
+            <div id="active-filters-tags" class="flex flex-wrap gap-2 mb-4 hidden">
+                <!-- Loaded dynamically -->
+            </div>
+
+            <!-- Categories -->
+            <h2 class="text-lg font-bold mb-3">หมวดหมู่</h2>
+            <div id="categories-container" class="flex gap-4 overflow-x-auto hide-scroll pb-4">
+                <!-- Loaded via JS -->
+            </div>
+
+            <!-- Smart Matching / Recommended -->
+            <div class="flex justify-between items-end mb-4 mt-2">
+                <div>
+                    <h2 class="text-xl font-bold">รายการสิ่งของ</h2>
+                    <p class="text-xs text-muted" id="feed-status-text">กำลังแสดงรายการทั้งหมด</p>
+                </div>
+                <button onclick="app.resetFilters()" class="text-primary text-xs font-medium hover:underline">รีเซ็ตตัวกรอง</button>
+            </div>
+
+            <!-- Items Feed -->
+            <div id="items-feed" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 pb-6">
+                <!-- Loaded via JS -->
+            </div>
+        </section>
+
+        <!-- ==================== VIEW: CHAT ==================== -->
+        <section id="view-chat" class="view-section p-0 md:p-6 hidden h-[calc(100vh-80px)] md:h-screen">
+            <div class="bg-white h-full md:rounded-3xl shadow-card border border-gray-100 flex overflow-hidden">
+                
+                <!-- Chat Sidebar (Conversations List) -->
+                <div id="chat-list-panel" class="w-full md:w-80 border-r border-gray-100 flex flex-col h-full bg-white">
+                    <div class="p-4 border-b border-gray-100">
+                        <h2 class="font-bold text-xl text-dark">ข้อความแชต</h2>
+                    </div>
+                    <div id="chat-list-container" class="flex-1 overflow-y-auto divide-y divide-gray-50">
+                        <!-- Loaded via JS -->
+                    </div>
+                </div>
+
+                <!-- Chat Room Active Screen -->
+                <div id="chat-room-panel" class="hidden md:flex flex-1 flex-col h-full bg-gray-50">
+                    <!-- Chat Room Header -->
+                    <div class="bg-white p-4 border-b border-gray-100 flex items-center justify-between shadow-sm">
+                        <div class="flex items-center gap-3">
+                            <button onclick="app.closeChatRoomMobile()" class="md:hidden text-gray-500 hover:text-dark p-1">
+                                <i class="fas fa-arrow-left text-lg"></i>
+                            </button>
+                            <img id="chat-peer-avatar" src="https://placehold.co/100x100?text=U" class="w-10 h-10 rounded-full object-cover border border-gray-200">
+                            <div>
+                                <h3 id="chat-peer-name" class="font-bold text-sm text-dark">--</h3>
+                                <p id="chat-peer-status" class="text-[10px] text-success flex items-center gap-1">
+                                    <span class="w-1.5 h-1.5 bg-success rounded-full inline-block"></span> ออนไลน์
+                                </p>
+                            </div>
+                        </div>
+                        <button onclick="ui.showToast('รายงานผู้ใช้ได้รับการบันทึก', 'info')" class="text-gray-400 hover:text-danger p-2">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                    </div>
+
+                    <!-- Messages Feed -->
+                    <div id="chat-messages-container" class="flex-1 overflow-y-auto p-4 space-y-3">
+                        <div class="text-center my-6">
+                            <span class="text-xs text-muted bg-white px-3 py-1 rounded-full border border-gray-200">เริ่มต้นการสนทนาปลอดภัยผ่าน SWGUP Safe-Zone</span>
+                        </div>
+                    </div>
+
+                    <!-- Input Area -->
+                    <div class="p-3 bg-white border-t border-gray-100 flex items-center gap-2">
+                        <button class="p-2 text-gray-400 hover:text-primary transition"><i class="fas fa-paperclip text-lg"></i></button>
+                        <input type="text" id="chat-msg-input" onkeypress="if(event.key==='Enter') app.sendChatMessage()" placeholder="พิมพ์ข้อความที่นี่..." class="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary">
+                        <button onclick="app.sendChatMessage()" class="w-10 h-10 bg-primary text-white rounded-xl flex items-center justify-center shadow-soft hover:bg-[#E01080] transition">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ==================== VIEW: PROFILE (Vault & Reviews) ==================== -->
+        <section id="view-profile" class="view-section p-0 md:p-8 hidden">
+            <div class="md:hidden bg-primary px-4 pt-6 pb-20 rounded-b-[40px] text-white">
+                <div class="flex justify-between items-center mb-6">
+                    <button onclick="app.navigate('home')"><i class="fas fa-arrow-left text-xl"></i></button>
+                    <h2 class="font-bold text-lg">Personal Vault</h2>
+                    <button><i class="fas fa-cog text-xl"></i></button>
+                </div>
+                <div class="flex items-center gap-4">
+                    <img id="profile-page-avatar" src="" class="w-20 h-20 rounded-full border-4 border-white shadow-lg bg-white object-cover">
+                    <div>
+                        <h2 id="profile-page-name" class="text-2xl font-bold">--</h2>
+                        <p class="text-secondary text-sm flex items-center gap-1">
+                            <i class="fas fa-check-circle text-white"></i> Verified Student
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-4 -mt-12 md:mt-0 relative z-10">
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-3 gap-3 mb-6">
+                    <div class="bg-white rounded-2xl p-3 shadow-card border border-gray-100 flex flex-col items-center justify-center">
+                        <div class="text-warning text-xl mb-1"><i class="fas fa-star"></i></div>
+                        <div id="profile-page-rating" class="text-xl font-bold text-dark">5.0</div>
+                        <div class="text-[10px] text-muted">คะแนนรีวิว</div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-3 shadow-card border border-gray-100 flex flex-col items-center justify-center">
+                        <div class="text-success text-xl mb-1"><i class="fas fa-shield-check"></i></div>
+                        <div id="profile-page-trust" class="text-xl font-bold">--%</div>
+                        <div class="text-[10px] text-muted">Trust Score</div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-3 shadow-card border border-gray-100 flex flex-col items-center justify-center">
+                        <div class="text-primary text-xl mb-1"><i class="fas fa-coins"></i></div>
+                        <div id="profile-page-swag" class="text-xl font-bold text-primary">--</div>
+                        <div class="text-[10px] text-muted">SwagCoin</div>
+                    </div>
+                </div>
+
+                <!-- Tabs: My Items vs User Reviews -->
+                <div class="flex bg-gray-100 p-1 rounded-xl mb-4">
+                    <button id="profile-tab-items-btn" onclick="app.switchProfileTab('items')" class="flex-1 bg-white shadow-sm text-dark font-bold text-xs py-2 rounded-lg transition-all">ของของฉัน</button>
+                    <button id="profile-tab-reviews-btn" onclick="app.switchProfileTab('reviews')" class="flex-1 text-muted font-medium text-xs py-2 rounded-lg hover:text-dark transition-all">รีวิวจากผู้ใช้ (<span id="reviews-count">0</span>)</button>
+                </div>
+
+                <!-- Tab Content: Items -->
+                <div id="profile-tab-items" class="space-y-3 pb-8">
+                    <!-- Loaded dynamically -->
+                </div>
+
+                <!-- Tab Content: Reviews -->
+                <div id="profile-tab-reviews" class="space-y-3 pb-8 hidden">
+                    <!-- Loaded dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW: MEETUP (QR Scanner Simulation) ==================== -->
+        <section id="view-meetup" class="view-section p-4 md:p-8 hidden flex-col items-center justify-center min-h-[80vh]">
+            <div class="text-center max-w-md w-full">
+                <div class="bg-white p-6 rounded-3xl shadow-card border border-gray-100 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-2 bg-primary"></div>
+                    <h2 class="text-xl font-bold mb-2">นัดรับสิ่งของ</h2>
+                    <p class="text-sm text-muted mb-6">จุดนัดพบ: ห้องสมุด (Safe Zone)</p>
+                    
+                    <div class="relative w-64 h-64 mx-auto bg-gray-900 rounded-2xl overflow-hidden mb-6 flex items-center justify-center border-4 border-gray-200">
+                        <div class="absolute inset-0 bg-[url('https://placehold.co/400x400/222/555?text=Camera+Feed')] bg-cover opacity-50"></div>
+                        <div class="absolute w-full h-1 bg-primary shadow-[0_0_15px_#FF1493] animate-[scan_2s_ease-in-out_infinite]"></div>
+                        
+                        <div class="absolute top-4 left-4 w-8 h-8 border-t-4 border-l-4 border-white rounded-tl-lg"></div>
+                        <div class="absolute top-4 right-4 w-8 h-8 border-t-4 border-r-4 border-white rounded-tr-lg"></div>
+                        <div class="absolute bottom-4 left-4 w-8 h-8 border-b-4 border-l-4 border-white rounded-bl-lg"></div>
+                        <div class="absolute bottom-4 right-4 w-8 h-8 border-b-4 border-r-4 border-white rounded-br-lg"></div>
+                    </div>
+
+                    <p class="text-sm font-medium mb-4">สแกน QR Code ของผู้แลกเปลี่ยนเพื่อยืนยัน</p>
+                    
+                    <button onclick="app.simulateQRScan()" class="w-full bg-dark text-white py-3 rounded-full font-bold shadow-md hover:bg-gray-800 transition">
+                        <i class="fas fa-qrcode mr-2"></i> จำลองการสแกนสำเร็จ
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW: EXPLORE -->
+        <section id="view-explore" class="view-section p-4 hidden"><h2 class="font-bold text-xl">หน้าสำรวจหมวดหมู่</h2><p class="text-muted mt-4">กรุณาใช้งานตัวกรองละเอียดจากหน้าแรก</p></section>
+        
+        <!-- ==================== VIEW: TRADES ==================== -->
+        <section id="view-trades" class="view-section p-4 md:p-8 hidden">
+            <h2 class="font-bold text-2xl mb-1">การแลกเปลี่ยนของฉัน</h2>
+            <p class="text-sm text-muted mb-6">ติดตามสถานะข้อเสนอและนัดหมาย</p>
+            
+            <div id="trades-container" class="space-y-4 pb-20 md:pb-0">
+                <!-- Data loaded via JS -->
+            </div>
+        </section>
+
+        <!-- ==================== VIEW: WALLET ==================== -->
+        <section id="view-wallet" class="view-section p-0 md:p-8 hidden">
+            <div class="bg-dark p-6 md:rounded-[40px] text-white rounded-b-[40px] shadow-lg relative overflow-hidden">
+                <div class="absolute -top-20 -right-20 w-64 h-64 bg-primary/20 rounded-full blur-3xl"></div>
+                <div class="relative z-10">
+                    <h2 class="font-bold text-lg text-gray-300 mb-1">ยอดเงินคงเหลือ (SwagCoin)</h2>
+                    <div class="flex items-end gap-2 mb-6">
+                        <i class="fas fa-coins text-warning text-4xl mb-1"></i>
+                        <span id="wallet-balance" class="text-5xl font-black text-white tracking-tight">--</span>
+                    </div>
+                    
+                    <div class="flex gap-3">
+                        <button onclick="app.openTopupModal()" class="flex-1 bg-primary text-white py-3 rounded-2xl font-bold shadow-soft hover:bg-[#E01080] transition flex items-center justify-center gap-2">
+                            <i class="fas fa-plus-circle"></i> เติมเงิน
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Detailed Search Filter Modal -->
+    <div id="modal-filter" class="fixed inset-0 z-[80] hidden">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="ui.closeModal('modal-filter')"></div>
+        <div class="absolute bottom-0 w-full h-[85vh] md:h-auto md:max-h-[85vh] md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-full md:max-w-lg bg-white rounded-t-[30px] md:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                <h2 class="font-bold text-lg">ฟิลเตอร์ค้นหาแบบละเอียด</h2>
+                <button onclick="ui.closeModal('modal-filter')" class="text-gray-400 p-2 hover:text-dark"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto p-5 space-y-5">
+                <!-- Mode Filter -->
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase mb-2">รูปแบบการแลกเปลี่ยน</label>
+                    <div class="grid grid-cols-3 gap-2" id="filter-mode-group">
+                        <button type="button" onclick="app.toggleFilterBtn(this, 'mode', 'ALL')" class="filter-mode-btn border-2 border-primary bg-primary/10 text-primary py-2 rounded-xl text-xs font-bold">ทั้งหมด</button>
+                        <button type="button" onclick="app.toggleFilterBtn(this, 'mode', 'SWAP')" class="filter-mode-btn border border-gray-200 py-2 rounded-xl text-xs font-bold text-gray-600 hover:border-gray-400">SWAP (แลกของ)</button>
+                        <button type="button" onclick="app.toggleFilterBtn(this, 'mode', 'BORROW')" class="filter-mode-btn border border-gray-200 py-2 rounded-xl text-xs font-bold text-gray-600 hover:border-gray-400">BORROW (ยืม)</button>
+                    </div>
+                </div>
+
+                <!-- Tier Filter -->
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase mb-2">ระดับความน่าเชื่อถือสินค้า (TIER)</label>
+                    <div class="grid grid-cols-4 gap-2" id="filter-tier-group">
+                        <button type="button" onclick="app.toggleFilterBtn(this, 'tier', 'ALL')" class="filter-tier-btn border-2 border-primary bg-primary/10 text-primary py-2 rounded-xl text-xs font-bold">ทั้งหมด</button>
+                        <button type="button" onclick="app.toggleFilterBtn(this, 'tier', 'S')" class="filter-tier-btn border border-gray-200 py-2 rounded-xl text-xs font-bold text-yellow-700 hover:border-gray-400">Tier S</button>
+                        <button type="button" onclick="app.toggleFilterBtn(this, 'tier', 'A')" class="filter-tier-btn border border-gray-200 py-2 rounded-xl text-xs font-bold text-pink-700 hover:border-gray-400">Tier A</button>
+                        <button type="button" onclick="app.toggleFilterBtn(this, 'tier', 'B')" class="filter-tier-btn border border-gray-200 py-2 rounded-xl text-xs font-bold text-gray-700 hover:border-gray-400">Tier B</button>
+                    </div>
+                </div>
+
+                <!-- Price/Value Range Filter -->
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase mb-2">ช่วงมูลค่าประเมิน (บาท)</label>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="filter-min-val" placeholder="Min" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs font-bold">
+                        <span class="text-muted text-xs">-</span>
+                        <input type="number" id="filter-max-val" placeholder="Max" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs font-bold">
+                    </div>
+                </div>
+
+                <!-- Sorting Option -->
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase mb-2">เรียงลำดับตาม</label>
+                    <select id="filter-sort-by" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-xs font-bold focus:outline-none focus:border-primary">
+                        <option value="newest">รายการล่าสุด</option>
+                        <option value="trust">คะแนนความน่าเชื่อถือเจ้าของ (Trust Score)</option>
+                        <option value="value-desc">มูลค่าประเมิน: สูงไปต่ำ</option>
+                        <option value="value-asc">มูลค่าประเมิน: ต่ำไปสูง</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-gray-100 flex gap-3 bg-white">
+                <button onclick="app.resetFilters()" class="w-1/3 border border-gray-200 py-3 rounded-xl font-bold text-xs hover:bg-gray-50 transition">ล้างตัวกรอง</button>
+                <button onclick="app.applyFilters()" class="w-2/3 bg-primary text-white py-3 rounded-xl font-bold text-xs shadow-soft hover:bg-[#E01080] transition">นำตัวกรองไปใช้</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Review & Rating Modal -->
+    <div id="modal-review" class="fixed inset-0 z-[80] hidden">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="ui.closeModal('modal-review')"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-sm bg-white rounded-3xl shadow-2xl p-6 text-center">
+            <h2 class="font-bold text-xl mb-1">ให้คะแนนการแลกเปลี่ยน</h2>
+            <p class="text-xs text-muted mb-4">แบ่งปันประสบการณ์การดีลเพื่อสร้างสังคมที่น่าเชื่อถือ</p>
+
+            <!-- Interactive Star Rating -->
+            <div class="flex justify-center gap-2 mb-4" id="star-rating-picker">
+                <i class="fas fa-star text-2xl text-warning cursor-pointer" data-rating="1" onclick="app.setRatingScore(1)"></i>
+                <i class="fas fa-star text-2xl text-warning cursor-pointer" data-rating="2" onclick="app.setRatingScore(2)"></i>
+                <i class="fas fa-star text-2xl text-warning cursor-pointer" data-rating="3" onclick="app.setRatingScore(3)"></i>
+                <i class="fas fa-star text-2xl text-warning cursor-pointer" data-rating="4" onclick="app.setRatingScore(4)"></i>
+                <i class="fas fa-star text-2xl text-warning cursor-pointer" data-rating="5" onclick="app.setRatingScore(5)"></i>
+            </div>
+
+            <textarea id="review-comment-input" rows="3" placeholder="เขียนความคิดเห็นเพิ่มเติม เช่น ของสภาพดีมาก สุภาพ ตรงเวลา..." class="w-full bg-gray-50 border border-gray-200 rounded-2xl p-3 text-xs focus:outline-none focus:border-primary resize-none mb-4"></textarea>
+
+            <button onclick="app.submitReview()" class="w-full bg-dark text-white rounded-xl py-3 font-bold text-sm shadow-md hover:bg-gray-800 transition">
+                ส่งรีวิว
+            </button>
+        </div>
+    </div>
+
+    <!-- Add Item Modal -->
+    <div id="modal-add-item" class="fixed inset-0 z-[70] hidden">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="ui.closeModal('modal-add-item')"></div>
+        <div class="absolute bottom-0 w-full h-[90vh] md:h-auto md:max-h-[90vh] md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-full md:max-w-md bg-white rounded-t-[30px] md:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-4 py-4 border-b border-gray-100 flex items-center justify-between">
+                <button onclick="ui.closeModal('modal-add-item')" class="text-gray-400 p-2"><i class="fas fa-times text-xl"></i></button>
+                <h2 class="font-bold text-lg">เพิ่มสิ่งของ / ทักษะ</h2>
+                <div class="w-8"></div>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto p-5 space-y-5">
+                <div>
+                    <label class="block text-sm font-bold mb-2">รูปภาพประกอบ</label>
+                    <div class="w-full h-40 bg-gray-50 border-2 border-dashed border-gray-300 rounded-2xl flex flex-col items-center justify-center cursor-pointer hover:bg-gray-100 transition relative overflow-hidden" onclick="document.getElementById('item-image-upload').click()">
+                        <input type="file" id="item-image-upload" accept="image/*" class="hidden" onchange="app.handleImagePreview(event)">
+                        <img id="item-image-preview" src="" class="absolute inset-0 w-full h-full object-cover hidden">
+                        <div id="item-image-placeholder" class="text-center text-muted">
+                            <i class="fas fa-camera text-3xl mb-2 text-gray-400"></i>
+                            <p class="text-sm font-medium">แตะเพื่ออัปโหลดรูปภาพ</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold mb-2">ชื่อสิ่งของ / บริการ</label>
+                    <input type="text" id="add-title" placeholder="เช่น หนังสือคณิตศาสตร์ ม.4" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 focus:outline-none focus:border-primary">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-bold mb-2">หมวดหมู่</label>
+                        <select id="add-category" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 focus:outline-none focus:border-primary text-sm">
+                            <option value="Books">หนังสือ/เรียน</option>
+                            <option value="Tech">อุปกรณ์ไอที</option>
+                            <option value="Skills">ทักษะ/บริการ</option>
+                            <option value="School">อุปกรณ์การเรียน</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold mb-2">มูลค่าประเมิน (บาท)</label>
+                        <input type="number" id="add-est-value" placeholder="0" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 focus:outline-none focus:border-primary text-sm">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold mb-2">รายละเอียดสภาพ/เงื่อนไข</label>
+                    <textarea id="add-desc" rows="3" placeholder="อธิบายสภาพของ, ตำหนิ, หรือเงื่อนไขเพิ่มเติม" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 focus:outline-none focus:border-primary resize-none text-sm"></textarea>
+                </div>
+                
+                <button onclick="app.submitNewItem()" class="w-full bg-primary text-white rounded-xl py-3.5 font-bold shadow-soft hover:bg-[#E01080] transition">
+                    ลงประกาศ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Topup Modal -->
+    <div id="modal-topup" class="fixed inset-0 z-[70] hidden">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="ui.closeModal('modal-topup')"></div>
+        <div class="absolute bottom-0 w-full md:h-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:max-w-sm bg-white rounded-t-[30px] md:rounded-3xl shadow-2xl p-6 transition-transform duration-300">
+            <h2 class="font-bold text-xl mb-2">เติม SwagCoin</h2>
+            <p class="text-sm text-muted mb-4">ระบุจำนวนที่ต้องการ (1 บาท = 1 SwagCoin)</p>
+            
+            <div class="grid grid-cols-3 gap-3 mb-4">
+                <button onclick="document.getElementById('topup-amount').value = 50" class="py-2 border border-gray-200 rounded-xl font-bold hover:border-primary hover:text-primary transition">50</button>
+                <button onclick="document.getElementById('topup-amount').value = 100" class="py-2 border border-gray-200 rounded-xl font-bold hover:border-primary hover:text-primary transition">100</button>
+                <button onclick="document.getElementById('topup-amount').value = 500" class="py-2 border border-gray-200 rounded-xl font-bold hover:border-primary hover:text-primary transition">500</button>
+            </div>
+            
+            <div class="flex items-center bg-gray-50 rounded-xl p-3 border border-gray-200 mb-6">
+                <i class="fas fa-coins text-warning mr-2 text-xl"></i>
+                <input type="number" id="topup-amount" placeholder="ระบุจำนวนเงิน" class="w-full bg-transparent font-bold text-lg focus:outline-none">
+            </div>
+            
+            <button onclick="app.submitTopup()" class="w-full bg-dark text-white rounded-xl py-3.5 font-bold shadow-lg hover:bg-gray-800 transition">
+                ยืนยันการเติมเงิน
+            </button>
+        </div>
+    </div>
+
+    <!-- Item Detail Modal -->
+    <div id="modal-item" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="ui.closeModal('modal-item')"></div>
+        <div class="absolute bottom-0 w-full h-[90vh] md:h-auto md:max-h-[85vh] md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-full md:max-w-2xl bg-white rounded-t-[30px] md:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="relative h-64 md:h-72 bg-gray-100">
+                <img id="detail-image" src="" class="w-full h-full object-cover">
+                <button onclick="ui.closeModal('modal-item')" class="absolute top-4 right-4 w-10 h-10 bg-black/50 text-white rounded-full flex items-center justify-center backdrop-blur-md hover:bg-black/70 transition">
+                    <i class="fas fa-times"></i>
+                </button>
+                <div id="detail-tier-badge" class="absolute bottom-4 left-4 px-3 py-1 bg-pink-100 text-pink-700 text-xs font-black rounded-full border border-pink-200 shadow-sm">
+                    TIER A
+                </div>
+            </div>
+            <div class="p-6 overflow-y-auto flex-1 space-y-4">
+                <div class="flex justify-between items-start gap-4">
+                    <div>
+                        <h2 id="detail-title" class="text-xl font-bold text-dark">--</h2>
+                        <p class="text-xs text-muted mt-1">โหมด: <span id="detail-mode" class="font-bold text-primary">--</span></p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs text-muted">มูลค่าประเมิน</p>
+                        <p class="text-lg font-bold text-dark"><span id="detail-est">0</span> ฿</p>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-50 p-4 rounded-2xl border border-gray-100 space-y-2">
+                    <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">รายละเอียดสิ่งของ</p>
+                    <p id="detail-desc" class="text-sm text-gray-700 leading-relaxed">--</p>
+                </div>
+
+                <!-- Owner Info with Rating & Direct Chat -->
+                <div class="flex items-center justify-between p-4 bg-white border border-gray-100 rounded-2xl shadow-sm">
+                    <div class="flex items-center gap-3">
+                        <img id="detail-owner-img" src="" class="w-12 h-12 rounded-full object-cover border border-gray-200">
+                        <div>
+                            <h4 id="detail-owner-name" class="font-bold text-sm">--</h4>
+                            <div class="flex items-center gap-2 text-xs mt-0.5">
+                                <span class="text-warning font-bold flex items-center gap-1"><i class="fas fa-star"></i> <span id="detail-owner-rating">5.0</span></span>
+                                <span class="text-muted">•</span>
+                                <span class="text-success font-medium"><i class="fas fa-shield-check"></i> Trust: <span id="detail-owner-trust">--</span>%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="app.startChatWithOwner()" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-dark rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
+                        <i class="fas fa-comment-alt text-primary"></i> แชต
+                    </button>
+                </div>
+
+                <button onclick="app.openNegotiation()" class="w-full bg-primary text-white rounded-2xl py-4 font-bold shadow-soft hover:bg-[#E01080] transition flex items-center justify-center gap-2 text-base">
+                    <i class="fas fa-handshake"></i> ยื่นข้อเสนอแลกเปลี่ยน
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Negotiation / Offer Modal -->
+    <div id="modal-offer" class="fixed inset-0 z-[80] hidden opacity-0 transition-opacity duration-300">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="ui.closeModal('modal-offer')"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-lg bg-white rounded-3xl shadow-2xl p-6 overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-center pb-4 border-b border-gray-100">
+                <h2 class="font-bold text-lg">ยื่นข้อเสนอแลกเปลี่ยน</h2>
+                <button onclick="ui.closeModal('modal-offer')" class="text-gray-400 hover:text-dark text-lg"><i class="fas fa-times"></i></button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto py-4 space-y-5">
+                <div class="bg-gray-50 p-3 rounded-2xl flex items-center gap-3 border border-gray-100">
+                    <img id="offer-target-img" src="" class="w-14 h-14 rounded-xl object-cover">
+                    <div class="flex-1 min-w-0">
+                        <span class="text-[10px] bg-primary/10 text-primary font-bold px-2 py-0.5 rounded">สิ่งของที่อยากได้</span>
+                        <h4 id="offer-target-title" class="font-bold text-sm truncate mt-0.5">--</h4>
+                        <p class="text-xs text-muted">ประเมิน <span id="offer-target-est">0</span> ฿ (Tier <span id="offer-target-tier">-</span>)</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm">
+                    <div class="flex justify-between text-xs font-bold mb-2">
+                        <span>ความเหมาะสมของข้อเสนอ</span>
+                    </div>
+                    <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden">
+                        <div id="value-bar" class="h-full bg-gray-400 transition-all duration-500 w-0"></div>
+                    </div>
+                    <p id="value-text" class="text-center font-bold text-gray-400 text-xs mt-2">กรุณาเลือกสิ่งของหรือใส่เหรียญ</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase mb-2">เลือกสิ่งของของคุณเพื่อเสนอแลก</label>
+                    <div id="offer-my-items" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                        <!-- Items inserted dynamically -->
+                    </div>
+                </div>
+
+                <div class="bg-amber-50/60 p-4 rounded-2xl border border-amber-200">
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-xs font-bold text-amber-900 flex items-center gap-1">
+                            <i class="fas fa-coins text-warning"></i> เพิ่ม SwagCoin ในข้อเสนอ
+                        </label>
+                        <span class="text-[11px] text-amber-700">มีอยู่: <strong id="offer-available-swag">0</strong></span>
+                    </div>
+                    <input type="number" id="offer-swag-input" placeholder="0" class="w-full bg-white border border-amber-300 rounded-xl p-2.5 text-sm font-bold text-amber-900 focus:outline-none focus:border-amber-500">
+                </div>
+            </div>
+
+            <button onclick="app.submitOffer()" class="w-full bg-dark text-white rounded-2xl py-3.5 font-bold shadow-lg hover:bg-gray-800 transition mt-2">
+                ยืนยันส่งข้อเสนอ
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-5 right-5 z-[100] bg-dark text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 transform -translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <i id="toast-icon" class="fas fa-info-circle text-blue-400 text-lg"></i>
+        <span id="toast-msg" class="text-sm font-medium">Notification</span>
+    </div>
+
+    <!-- Global Loader -->
+    <div id="global-loader" class="fixed inset-0 z-[99] bg-black/50 backdrop-blur-sm hidden items-center justify-center flex-col text-white gap-3">
+        <div class="w-12 h-12 border-4 border-white/20 border-t-primary rounded-full animate-spin"></div>
+        <p class="text-sm font-bold tracking-wide">กำลังดำเนินการ...</p>
+    </div>
+
+    <script>
+        const USE_REAL_BACKEND = false;
+        const GAS_WEB_APP_URL = '';
+
+        /* MOCK BACKEND DATA & LOGIC */
+        const MockGASBackend = (function() {
+            const GSheetsDB = {
+                'Users': [
+                    { user_id: 'U001', student_id: '65001', username: 'Alex_K3', pass: 'password123', full_name: 'Alex', grade: 'M.3', role: 'student', verified: true, trust_score: 96, rating: 4.9, avatar: 'https://placehold.co/100x100/FF1493/FFF8F0?text=A' },
+                    { user_id: 'U002', student_id: '65002', username: 'Jane_M4', pass: 'password123', full_name: 'Jane', grade: 'M.4', role: 'student', verified: true, trust_score: 88, rating: 4.7, avatar: 'https://placehold.co/100x100/3B82F6/FFF8F0?text=J' }
+                ],
+                'SwagCoin': [
+                    { user_id: 'U001', balance: 1650 },
+                    { user_id: 'U002', balance: 420 }
+                ],
+                'Items': [
+                    { item_id: 'ITM001', owner_id: 'U002', title: 'Jujutsu Kaisen เล่ม 1-10', desc: 'สภาพ 95% อ่านรอบเดียว เก็บในซองอย่างดี', category: 'Books', tier: 'A', estimated_value: 1200, swagcoin_value: 1000, mode: 'SWAP', status: 'AVAILABLE', image: 'https://placehold.co/400x400/FFB8C1/000000?text=Manga' },
+                    { item_id: 'ITM002', owner_id: 'U002', title: 'iPad Gen 9 (ยืมทำโปรเจค)', desc: 'ให้ยืม 7 วัน พร้อม Apple Pencil', category: 'Tech', tier: 'S', estimated_value: 10000, swagcoin_value: 500, mode: 'BORROW', status: 'AVAILABLE', image: 'https://placehold.co/400x400/FF1493/FFF8F0?text=iPad' },
+                    { item_id: 'ITM003', owner_id: 'U002', title: 'Casio Calculator fx-991EX', desc: 'เครื่องคิดเลขวิทยาศาสตร์', category: 'School', tier: 'B', estimated_value: 800, swagcoin_value: 600, mode: 'SWAP', status: 'AVAILABLE', image: 'https://placehold.co/400x400/E5E7EB/555555?text=Casio' },
+                    { item_id: 'ITM004', owner_id: 'U001', title: 'สอนถ่ายภาพฟิล์มเบื้องต้น', desc: 'ทักษะ 2 ชั่วโมง', category: 'Skills', tier: 'A', estimated_value: 500, swagcoin_value: 500, mode: 'SKILL', status: 'AVAILABLE', image: 'https://placehold.co/400x400/A7F3D0/065F46?text=Skill' }
+                ],
+                'Categories': [
+                    { category_id: 'CAT01', category_name: 'Books', icon: 'fa-book', color: 'bg-blue-100 text-blue-600' },
+                    { category_id: 'CAT02', category_name: 'Tech', icon: 'fa-laptop', color: 'bg-gray-200 text-gray-700' },
+                    { category_id: 'CAT03', category_name: 'Skills', icon: 'fa-brain', color: 'bg-purple-100 text-purple-600' },
+                    { category_id: 'CAT04', category_name: 'School', icon: 'fa-pen-ruler', color: 'bg-yellow-100 text-yellow-700' },
+                ],
+                'Trades': [
+                    { trade_id: 'TRD001', sender_id: 'U001', target_item_id: 'ITM001', status: 'PENDING', timestamp: new Date().toISOString() },
+                    { trade_id: 'TRD002', sender_id: 'U001', target_item_id: 'ITM002', status: 'ACCEPTED', timestamp: new Date(Date.now() - 86400000).toISOString(), meetup: null }
+                ],
+                'Chats': [
+                    { chat_id: 'CHT001', user1_id: 'U001', user2_id: 'U002', last_message: 'สวัสดีครับ สนใจแลกมังงะครับ', updated_at: '10:42' }
+                ],
+                'Messages': [
+                    { msg_id: 'M1', chat_id: 'CHT001', sender_id: 'U001', text: 'สวัสดีครับ สนใจมังงะ Jujutsu Kaisen ครับ', time: '10:40' },
+                    { msg_id: 'M2', chat_id: 'CHT001', sender_id: 'U002', text: 'สวัสดีจ้า มีอะไรมาแลกบ้างเอ่ย?', time: '10:42' }
+                ],
+                'Reviews': [
+                    { review_id: 'R1', target_user_id: 'U001', reviewer_id: 'U002', rating: 5, comment: 'ตรงเวลา อุปกรณ์ดูแลดีมากครับ', timestamp: '2026-08-10' }
+                ]
+            };
+
+            let CURRENT_USER_ID = null;
+            const delay = ms => new Promise(res => setTimeout(res, ms));
+
+            return {
+                async request(endpoint, method = 'GET', data = null) {
+                    await delay(300 + Math.random() * 200);
+
+                    try {
+                        if (endpoint === '/login' && method === 'POST') {
+                            const user = GSheetsDB.Users.find(u => (u.username === data.username || u.student_id === data.username) && u.pass === data.password);
+                            if(user) {
+                                CURRENT_USER_ID = user.user_id;
+                                return { success: true, message: 'เข้าสู่ระบบสำเร็จ' };
+                            }
+                            throw new Error("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
+                        }
+
+                        if (endpoint === '/register' && method === 'POST') {
+                            const exists = GSheetsDB.Users.some(u => u.username === data.username || u.student_id === data.student_id);
+                            if (exists) throw new Error("ชื่อผู้ใช้หรือรหัสนักเรียนนี้ถูกลงทะเบียนแล้ว");
+
+                            const newUserId = 'U' + String(GSheetsDB.Users.length + 1).padStart(3, '0');
+                            const newUser = {
+                                user_id: newUserId,
+                                student_id: data.student_id,
+                                username: data.username,
+                                pass: data.password,
+                                full_name: data.full_name,
+                                grade: data.grade || 'ม.4',
+                                role: 'student',
+                                verified: true,
+                                trust_score: 90,
+                                rating: 5.0,
+                                avatar: `https://placehold.co/100x100/FF1493/FFF8F0?text=${data.username.charAt(0).toUpperCase()}`
+                            };
+
+                            GSheetsDB.Users.push(newUser);
+                            GSheetsDB.SwagCoin.push({ user_id: newUserId, balance: 100 });
+                            CURRENT_USER_ID = newUserId;
+                            return { success: true, message: "สมัครสมาชิกสำเร็จ! ได้รับโบนัส 100 SwagCoin" };
+                        }
+
+                        if(!CURRENT_USER_ID) throw new Error("Unauthorized");
+
+                        if (endpoint === '/user/profile') {
+                            const user = GSheetsDB.Users.find(u => u.user_id === CURRENT_USER_ID);
+                            const swag = GSheetsDB.SwagCoin.find(s => s.user_id === CURRENT_USER_ID);
+                            return { success: true, data: { ...user, swagcoin: swag ? swag.balance : 0 } };
+                        }
+                        
+                        if (endpoint === '/items') {
+                            const items = GSheetsDB.Items
+                                .filter(item => item.owner_id !== CURRENT_USER_ID && item.status === 'AVAILABLE')
+                                .map(item => {
+                                    const owner = GSheetsDB.Users.find(u => u.user_id === item.owner_id);
+                                    return { ...item, owner };
+                                });
+                            return { success: true, data: items };
+                        }
+
+                        if (endpoint === '/categories') return { success: true, data: GSheetsDB.Categories };
+                        
+                        if (endpoint === '/user/items') {
+                            const myItems = GSheetsDB.Items.filter(item => item.owner_id === CURRENT_USER_ID);
+                            return { success: true, data: myItems };
+                        }
+
+                        // --- CHAT ENDPOINTS ---
+                        if (endpoint === '/chats') {
+                            const myChats = GSheetsDB.Chats.filter(c => c.user1_id === CURRENT_USER_ID || c.user2_id === CURRENT_USER_ID)
+                                .map(c => {
+                                    const peerId = c.user1_id === CURRENT_USER_ID ? c.user2_id : c.user1_id;
+                                    const peer = GSheetsDB.Users.find(u => u.user_id === peerId);
+                                    return { ...c, peer };
+                                });
+                            return { success: true, data: myChats };
+                        }
+
+                        if (endpoint.startsWith('/chats/messages')) {
+                            const urlParams = new URLSearchParams(endpoint.split('?')[1]);
+                            const chatId = urlParams.get('chat_id');
+                            const msgs = GSheetsDB.Messages.filter(m => m.chat_id === chatId);
+                            return { success: true, data: msgs };
+                        }
+
+                        if (endpoint === '/chats/send' && method === 'POST') {
+                            const newMsg = {
+                                msg_id: 'M' + Date.now(),
+                                chat_id: data.chat_id,
+                                sender_id: CURRENT_USER_ID,
+                                text: data.message,
+                                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                            };
+                            GSheetsDB.Messages.push(newMsg);
+                            const chat = GSheetsDB.Chats.find(c => c.chat_id === data.chat_id);
+                            if(chat) chat.last_message = data.message;
+                            return { success: true, data: newMsg };
+                        }
+
+                        if (endpoint === '/chats/start' && method === 'POST') {
+                            let chat = GSheetsDB.Chats.find(c => 
+                                (c.user1_id === CURRENT_USER_ID && c.user2_id === data.peer_id) || 
+                                (c.user2_id === CURRENT_USER_ID && c.user1_id === data.peer_id)
+                            );
+                            if(!chat) {
+                                chat = {
+                                    chat_id: 'CHT' + Date.now(),
+                                    user1_id: CURRENT_USER_ID,
+                                    user2_id: data.peer_id,
+                                    last_message: 'เริ่มการสนทนาใหม่',
+                                    updated_at: 'เมื่อครู่'
+                                };
+                                GSheetsDB.Chats.push(chat);
+                            }
+                            return { success: true, data: chat };
+                        }
+
+                        // --- REVIEWS ENDPOINTS ---
+                        if (endpoint.startsWith('/reviews')) {
+                            const reviews = GSheetsDB.Reviews.filter(r => r.target_user_id === CURRENT_USER_ID).map(r => {
+                                const reviewer = GSheetsDB.Users.find(u => u.user_id === r.reviewer_id);
+                                return { ...r, reviewer };
+                            });
+                            return { success: true, data: reviews };
+                        }
+
+                        if (endpoint === '/reviews/add' && method === 'POST') {
+                            GSheetsDB.Reviews.push({
+                                review_id: 'R' + Date.now(),
+                                target_user_id: data.target_user_id,
+                                reviewer_id: CURRENT_USER_ID,
+                                rating: data.rating,
+                                comment: data.comment,
+                                timestamp: new Date().toISOString().split('T')[0]
+                            });
+                            return { success: true, message: "บันทึกรีวิวเรียบร้อยแล้ว!" };
+                        }
+
+                        if (endpoint === '/items/add' && method === 'POST') {
+                            GSheetsDB.Items.push({
+                                item_id: 'ITM' + Date.now(),
+                                owner_id: CURRENT_USER_ID,
+                                title: data.title,
+                                desc: data.desc,
+                                category: data.category,
+                                tier: 'B',
+                                estimated_value: data.estimated_value,
+                                swagcoin_value: data.estimated_value,
+                                mode: 'SWAP',
+                                status: 'AVAILABLE',
+                                image: data.image || 'https://placehold.co/400x400/E5E7EB/555555?text=New+Item'
+                            });
+                            return { success: true, message: "ลงประกาศสำเร็จ" };
+                        }
+
+                        if (endpoint === '/wallet/topup' && method === 'POST') {
+                            const swag = GSheetsDB.SwagCoin.find(s => s.user_id === CURRENT_USER_ID);
+                            if(swag) swag.balance += parseInt(data.amount);
+                            return { success: true, message: `เติมเงิน ${data.amount} SwagCoin สำเร็จ`, new_balance: swag.balance };
+                        }
+
+                        if (endpoint === '/offers' && method === 'POST') {
+                            const newTrade = {
+                                trade_id: 'TRD' + Date.now(),
+                                sender_id: CURRENT_USER_ID,
+                                target_item_id: data.target_item_id,
+                                status: 'PENDING',
+                                timestamp: new Date().toISOString()
+                            };
+                            GSheetsDB.Trades.push(newTrade);
+                            return { success: true, message: "สร้างข้อเสนอสำเร็จ", trade_id: newTrade.trade_id };
+                        }
+
+                        if (endpoint === '/trades') {
+                            const myTrades = GSheetsDB.Trades
+                                .filter(t => t.sender_id === CURRENT_USER_ID)
+                                .map(trade => {
+                                    const targetItem = GSheetsDB.Items.find(i => i.item_id === trade.target_item_id);
+                                    const targetOwner = targetItem ? GSheetsDB.Users.find(u => u.user_id === targetItem.owner_id) : {};
+                                    return { ...trade, targetItem, targetOwner };
+                                });
+                            return { success: true, data: myTrades };
+                        }
+
+                        if (endpoint === '/meetup/verify' && method === 'POST') {
+                            return { success: true, message: "QR Code ถูกต้อง! การแลกเปลี่ยนเสร็จสมบูรณ์" };
+                        }
+
+                        throw new Error("404 Not Found");
+                    } catch (err) {
+                        return { success: false, error: err.message };
+                    }
+                }
+            };
+        })();
+
+        // API Client
+        const api = {
+            async get(endpoint) {
+                if (!USE_REAL_BACKEND) return MockGASBackend.request(endpoint, 'GET');
+                try {
+                    const response = await fetch(`${GAS_WEB_APP_URL}?endpoint=${endpoint}`);
+                    return await response.json();
+                } catch (error) {
+                    return { success: false, error: "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้" };
+                }
+            },
+            async post(endpoint, data) {
+                if (!USE_REAL_BACKEND) return MockGASBackend.request(endpoint, 'POST', data);
+                try {
+                    const response = await fetch(GAS_WEB_APP_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({ endpoint: endpoint, payload: data })
+                    });
+                    return await response.json();
+                } catch (error) {
+                    return { success: false, error: "ไม่สามารถบันทึกข้อมูลได้" };
+                }
+            }
+        };
+
+        const ui = {
+            switchView(viewId) {
+                document.querySelectorAll('.view-section').forEach(el => {
+                    el.classList.add('hidden');
+                    el.classList.remove('active');
+                });
+                const target = document.getElementById(`view-${viewId}`);
+                if(target) {
+                    target.classList.remove('hidden');
+                    setTimeout(() => target.classList.add('active'), 50);
+                }
+
+                document.querySelectorAll('.nav-item').forEach(el => {
+                    const isTarget = el.dataset.view === viewId;
+                    if(isTarget) {
+                        el.classList.add('text-primary');
+                        el.classList.remove('text-muted');
+                    } else {
+                        el.classList.remove('text-primary');
+                        el.classList.add('text-muted');
+                    }
+                });
+            },
+            
+            showModal(id) {
+                const modal = document.getElementById(id);
+                modal.classList.remove('hidden');
+            },
+
+            closeModal(id) {
+                const modal = document.getElementById(id);
+                modal.classList.add('hidden');
+            },
+
+            showToast(msg, type = 'info') {
+                const toast = document.getElementById('toast');
+                document.getElementById('toast-msg').textContent = msg;
+                toast.classList.remove('-translate-y-20', 'opacity-0');
+                toast.classList.add('translate-y-0', 'opacity-100');
+                setTimeout(() => {
+                    toast.classList.remove('translate-y-0', 'opacity-100');
+                    toast.classList.add('-translate-y-20', 'opacity-0');
+                }, 3000);
+            },
+
+            setLoading(isLoading) {
+                const loader = document.getElementById('global-loader');
+                if(isLoading) {
+                    loader.classList.remove('hidden');
+                    loader.classList.add('flex');
+                } else {
+                    loader.classList.add('hidden');
+                    loader.classList.remove('flex');
+                }
+            }
+        };
+
+        const app = {
+            state: {
+                user: null,
+                items: [],
+                filteredItems: [],
+                myItems: [],
+                selectedTargetItem: null,
+                selectedOfferItems: new Set(),
+                activeChat: null,
+                filters: {
+                    search: '',
+                    category: 'ALL',
+                    mode: 'ALL',
+                    tier: 'ALL',
+                    minVal: null,
+                    maxVal: null,
+                    sortBy: 'newest'
+                },
+                ratingScore: 5,
+                reviewTargetUserId: null
+            },
+
+            async init() {},
+
+            toggleAppLayout(show) {
+                const sidebar = document.getElementById('desktop-sidebar');
+                const header = document.getElementById('mobile-header');
+                const bottomNav = document.getElementById('mobile-bottom-nav');
+                const body = document.getElementById('app-body');
+                
+                if(show) {
+                    sidebar.classList.remove('hidden');
+                    sidebar.classList.add('md:flex');
+                    header.classList.remove('hidden');
+                    bottomNav.classList.remove('hidden');
+                    body.classList.add('pb-20', 'md:pb-0', 'md:pl-64');
+                } else {
+                    sidebar.classList.add('hidden');
+                    sidebar.classList.remove('md:flex');
+                    header.classList.add('hidden');
+                    bottomNav.classList.add('hidden');
+                    body.classList.remove('pb-20', 'md:pb-0', 'md:pl-64');
+                }
+            },
+
+            async login() {
+                const user = document.getElementById('login-user').value;
+                const pass = document.getElementById('login-pass').value;
+                if(!user || !pass) return ui.showToast('กรุณากรอกข้อมูลให้ครบ', 'error');
+
+                ui.setLoading(true);
+                const res = await api.post('/login', { username: user, password: pass });
+                if(res.success) {
+                    await this.loadAppInitialData();
+                    ui.setLoading(false);
+                    this.toggleAppLayout(true);
+                    this.navigate('home');
+                } else {
+                    ui.setLoading(false);
+                    ui.showToast(res.error, 'error');
+                }
+            },
+
+            toggleAuthMode(mode) {
+                document.getElementById('form-login').classList.toggle('hidden', mode !== 'login');
+                document.getElementById('form-register').classList.toggle('hidden', mode === 'login');
+            },
+
+            async register() {
+                const fullName = document.getElementById('reg-fullname').value.trim();
+                const studentId = document.getElementById('reg-studentid').value.trim();
+                const grade = document.getElementById('reg-grade').value;
+                const username = document.getElementById('reg-username').value.trim();
+                const pass = document.getElementById('reg-pass').value;
+
+                if(!fullName || !studentId || !username || !pass) return ui.showToast('กรุณากรอกข้อมูลให้ครบถ้วน', 'error');
+
+                ui.setLoading(true);
+                const res = await api.post('/register', { full_name: fullName, student_id: studentId, grade, username, password: pass });
+                ui.setLoading(false);
+                if(res.success) {
+                    await this.loadAppInitialData();
+                    this.toggleAppLayout(true);
+                    this.navigate('home');
+                } else {
+                    ui.showToast(res.error, 'error');
+                }
+            },
+
+            logout() {
+                this.state.user = null;
+                this.toggleAppLayout(false);
+                this.navigate('login');
+            },
+
+            async loadAppInitialData() {
+                const profileRes = await api.get('/user/profile');
+                if(profileRes.success) {
+                    this.state.user = profileRes.data;
+                    this.renderProfileData();
+                }
+
+                const catRes = await api.get('/categories');
+                if(catRes.success) this.renderCategories(catRes.data);
+
+                this.loadFeed();
+            },
+
+            navigate(view) {
+                ui.switchView(view);
+                if(view === 'profile') this.loadMyVault();
+                if(view === 'trades') this.loadTrades();
+                if(view === 'chat') this.loadChats();
+                if(view === 'wallet' && this.state.user) {
+                    document.getElementById('wallet-balance').textContent = this.state.user.swagcoin.toLocaleString();
+                }
+            },
+
+            // --- FILTER & FEED SYSTEM ---
+            handleSearch(e) {
+                this.state.filters.search = e.target.value.toLowerCase().trim();
+                this.applyFilterLogic();
+            },
+
+            toggleFilterBtn(btn, filterType, val) {
+                const container = btn.parentElement;
+                container.querySelectorAll('button').forEach(b => {
+                    b.className = "border border-gray-200 py-2 rounded-xl text-xs font-bold text-gray-600 hover:border-gray-400";
+                });
+                btn.className = "border-2 border-primary bg-primary/10 text-primary py-2 rounded-xl text-xs font-bold";
+                this.state.filters[filterType] = val;
+            },
+
+            applyFilters() {
+                this.state.filters.minVal = document.getElementById('filter-min-val').value ? parseInt(document.getElementById('filter-min-val').value) : null;
+                this.state.filters.maxVal = document.getElementById('filter-max-val').value ? parseInt(document.getElementById('filter-max-val').value) : null;
+                this.state.filters.sortBy = document.getElementById('filter-sort-by').value;
+                
+                this.applyFilterLogic();
+                ui.closeModal('modal-filter');
+                ui.showToast('อัปเดตการกรองข้อมูลแล้ว', 'success');
+            },
+
+            resetFilters() {
+                this.state.filters = { search: '', category: 'ALL', mode: 'ALL', tier: 'ALL', minVal: null, maxVal: null, sortBy: 'newest' };
+                document.getElementById('search-input').value = '';
+                document.getElementById('filter-min-val').value = '';
+                document.getElementById('filter-max-val').value = '';
+                this.applyFilterLogic();
+                ui.closeModal('modal-filter');
+            },
+
+            applyFilterLogic() {
+                let list = [...this.state.items];
+                const f = this.state.filters;
+
+                if(f.search) {
+                    list = list.filter(i => i.title.toLowerCase().includes(f.search) || i.desc.toLowerCase().includes(f.search));
+                }
+                if(f.category !== 'ALL') {
+                    list = list.filter(i => i.category === f.category);
+                }
+                if(f.mode !== 'ALL') {
+                    list = list.filter(i => i.mode === f.mode);
+                }
+                if(f.tier !== 'ALL') {
+                    list = list.filter(i => i.tier === f.tier);
+                }
+                if(f.minVal !== null) {
+                    list = list.filter(i => i.estimated_value >= f.minVal);
+                }
+                if(f.maxVal !== null) {
+                    list = list.filter(i => i.estimated_value <= f.maxVal);
+                }
+
+                // Sorting
+                if(f.sortBy === 'value-desc') list.sort((a,b) => b.estimated_value - a.estimated_value);
+                else if(f.sortBy === 'value-asc') list.sort((a,b) => a.estimated_value - b.estimated_value);
+                else if(f.sortBy === 'trust') list.sort((a,b) => (b.owner.trust_score || 0) - (a.owner.trust_score || 0));
+
+                this.state.filteredItems = list;
+                this.renderFeed(list);
+            },
+
+            async loadFeed() {
+                const res = await api.get('/items');
+                if(res.success) {
+                    this.state.items = res.data;
+                    this.applyFilterLogic();
+                }
+            },
+
+            renderFeed(items) {
+                const container = document.getElementById('items-feed');
+                container.innerHTML = '';
+                document.getElementById('feed-status-text').textContent = `พบบอร์ด ${items.length} รายการ`;
+
+                if(items.length === 0) {
+                    container.innerHTML = `<div class="col-span-full text-center py-12 text-muted"><i class="fas fa-search-minus text-4xl mb-2"></i><p>ไม่พบรายการที่คุณค้นหา</p></div>`;
+                    return;
+                }
+
+                items.forEach(item => {
+                    let tierColor = 'bg-gray-100 text-gray-700';
+                    if(item.tier === 'S') tierColor = 'bg-yellow-100 text-yellow-700 border border-yellow-300';
+                    if(item.tier === 'A') tierColor = 'bg-pink-100 text-pink-700 border border-pink-300';
+                    
+                    container.innerHTML += `
+                        <div onclick="app.openItemDetail('${item.item_id}')" class="bg-white rounded-2xl p-2.5 border border-gray-100 shadow-card cursor-pointer transform hover:-translate-y-1 transition duration-300">
+                            <div class="relative">
+                                <img src="${item.image}" class="w-full aspect-square object-cover rounded-xl mb-2">
+                                <div class="absolute top-2 right-2 ${tierColor} text-[10px] font-black px-2 py-0.5 rounded shadow-sm">TIER ${item.tier}</div>
+                            </div>
+                            <h3 class="font-bold text-xs leading-tight mb-1 line-clamp-1">${item.title}</h3>
+                            <p class="text-[10px] text-muted">มูลค่า ~${item.estimated_value} ฿</p>
+                            <div class="flex items-center justify-between mt-2 pt-2 border-t border-gray-50">
+                                <div class="flex items-center gap-1">
+                                    <img src="${item.owner.avatar}" class="w-4 h-4 rounded-full object-cover">
+                                    <span class="text-[10px] text-muted truncate max-w-[70px]">${item.owner.username}</span>
+                                </div>
+                                <span class="text-[10px] text-warning font-bold"><i class="fas fa-star"></i> ${item.owner.rating || '5.0'}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+            },
+
+            // --- CHAT SYSTEM LOGIC ---
+            async loadChats() {
+                const container = document.getElementById('chat-list-container');
+                container.innerHTML = '<div class="p-4 text-center text-xs text-muted">กำลังโหลดข้อความ...</div>';
+                
+                const res = await api.get('/chats');
+                if(res.success) {
+                    container.innerHTML = '';
+                    if(res.data.length === 0) {
+                        container.innerHTML = '<div class="p-6 text-center text-xs text-muted">ยังไม่มีประวัติการแชต</div>';
+                        return;
+                    }
+
+                    res.data.forEach(chat => {
+                        container.innerHTML += `
+                            <div onclick="app.openChatRoom('${chat.chat_id}', '${chat.peer.username}', '${chat.peer.avatar}')" class="p-3.5 hover:bg-gray-50 cursor-pointer flex items-center gap-3 transition">
+                                <img src="${chat.peer.avatar}" class="w-11 h-11 rounded-full object-cover border border-gray-100">
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex justify-between items-baseline mb-0.5">
+                                        <h4 class="font-bold text-xs text-dark truncate">${chat.peer.username}</h4>
+                                        <span class="text-[9px] text-muted">${chat.updated_at}</span>
+                                    </div>
+                                    <p class="text-xs text-muted truncate">${chat.last_message}</p>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+            },
+
+            async startChatWithOwner() {
+                const owner = this.state.selectedTargetItem.owner;
+                ui.closeModal('modal-item');
+                ui.setLoading(true);
+
+                const res = await api.post('/chats/start', { peer_id: owner.user_id });
+                ui.setLoading(false);
+
+                if(res.success) {
+                    this.navigate('chat');
+                    this.openChatRoom(res.data.chat_id, owner.username, owner.avatar);
+                }
+            },
+
+            async openChatRoom(chatId, peerName, peerAvatar) {
+                this.state.activeChat = { chatId, peerName, peerAvatar };
+                
+                document.getElementById('chat-peer-name').textContent = peerName;
+                document.getElementById('chat-peer-avatar').src = peerAvatar;
+
+                const roomPanel = document.getElementById('chat-room-panel');
+                const listPanel = document.getElementById('chat-list-panel');
+
+                roomPanel.classList.remove('hidden');
+                if(window.innerWidth < 768) {
+                    listPanel.classList.add('hidden');
+                }
+
+                await this.loadMessages(chatId);
+            },
+
+            closeChatRoomMobile() {
+                document.getElementById('chat-room-panel').classList.add('hidden');
+                document.getElementById('chat-list-panel').classList.remove('hidden');
+            },
+
+            async loadMessages(chatId) {
+                const container = document.getElementById('chat-messages-container');
+                const res = await api.get(`/chats/messages?chat_id=${chatId}`);
+                if(res.success) {
+                    container.innerHTML = '';
+                    res.data.forEach(m => {
+                        const isMe = m.sender_id === this.state.user.user_id;
+                        container.innerHTML += `
+                            <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+                                <div class="max-w-[75%] ${isMe ? 'bg-primary text-white rounded-t-2xl rounded-l-2xl' : 'bg-white text-dark border border-gray-200 rounded-t-2xl rounded-r-2xl'} p-3 shadow-sm text-xs">
+                                    <p>${m.text}</p>
+                                    <span class="text-[9px] ${isMe ? 'text-pink-100' : 'text-muted'} block text-right mt-1">${m.time}</span>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    container.scrollTop = container.scrollHeight;
+                }
+            },
+
+            async sendChatMessage() {
+                const input = document.getElementById('chat-msg-input');
+                const text = input.value.trim();
+                if(!text || !this.state.activeChat) return;
+
+                input.value = '';
+                const res = await api.post('/chats/send', { chat_id: this.state.activeChat.chatId, message: text });
+                if(res.success) {
+                    this.loadMessages(this.state.activeChat.chatId);
+                }
+            },
+
+            // --- REVIEWS & RATING LOGIC ---
+            openReviewModal(targetUserId) {
+                this.state.reviewTargetUserId = targetUserId;
+                this.setRatingScore(5);
+                document.getElementById('review-comment-input').value = '';
+                ui.showModal('modal-review');
+            },
+
+            setRatingScore(score) {
+                this.state.ratingScore = score;
+                const stars = document.querySelectorAll('#star-rating-picker i');
+                stars.forEach((star, index) => {
+                    if(index < score) star.className = "fas fa-star text-2xl text-warning cursor-pointer";
+                    else star.className = "far fa-star text-2xl text-gray-300 cursor-pointer";
+                });
+            },
+
+            async submitReview() {
+                const comment = document.getElementById('review-comment-input').value.trim();
+                ui.setLoading(true);
+
+                const res = await api.post('/reviews/add', {
+                    target_user_id: this.state.reviewTargetUserId || 'U002',
+                    rating: this.state.ratingScore,
+                    comment: comment
+                });
+
+                ui.setLoading(false);
+                if(res.success) {
+                    ui.closeModal('modal-review');
+                    ui.showToast('ขอบคุณสำหรับคะแนนรีวิว!', 'success');
+                }
+            },
+
+            switchProfileTab(tab) {
+                document.getElementById('profile-tab-items').classList.toggle('hidden', tab !== 'items');
+                document.getElementById('profile-tab-reviews').classList.toggle('hidden', tab === 'items');
+                
+                document.getElementById('profile-tab-items-btn').className = tab === 'items' 
+                    ? "flex-1 bg-white shadow-sm text-dark font-bold text-xs py-2 rounded-lg transition-all" 
+                    : "flex-1 text-muted font-medium text-xs py-2 rounded-lg hover:text-dark transition-all";
+
+                document.getElementById('profile-tab-reviews-btn').className = tab === 'reviews' 
+                    ? "flex-1 bg-white shadow-sm text-dark font-bold text-xs py-2 rounded-lg transition-all" 
+                    : "flex-1 text-muted font-medium text-xs py-2 rounded-lg hover:text-dark transition-all";
+
+                if(tab === 'reviews') this.loadUserReviews();
+            },
+
+            async loadUserReviews() {
+                const container = document.getElementById('profile-tab-reviews');
+                container.innerHTML = '<div class="text-center py-4 text-xs text-muted">กำลังโหลดรีวิว...</div>';
+                
+                const res = await api.get('/reviews');
+                if(res.success) {
+                    container.innerHTML = '';
+                    document.getElementById('reviews-count').textContent = res.data.length;
+
+                    if(res.data.length === 0) {
+                        container.innerHTML = '<div class="text-center py-6 text-xs text-muted">ยังไม่มีรีวิว</div>';
+                        return;
+                    }
+
+                    res.data.forEach(r => {
+                        container.innerHTML += `
+                            <div class="bg-white p-3.5 rounded-2xl border border-gray-100 shadow-sm">
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="flex items-center gap-2">
+                                        <img src="${r.reviewer.avatar || 'https://placehold.co/100'}" class="w-7 h-7 rounded-full object-cover">
+                                        <span class="font-bold text-xs text-dark">${r.reviewer.username || 'ผู้ใช้'}</span>
+                                    </div>
+                                    <div class="text-warning text-xs font-bold"><i class="fas fa-star"></i> ${r.rating}.0</div>
+                                </div>
+                                <p class="text-xs text-gray-600">${r.comment || 'ไม่ได้ระบุความคิดเห็น'}</p>
+                                <span class="text-[9px] text-muted block text-right mt-1">${r.timestamp}</span>
+                            </div>
+                        `;
+                    });
+                }
+            },
+
+            renderProfileData() {
+                const u = this.state.user;
+                document.getElementById('sidebar-username').textContent = u.username;
+                document.getElementById('sidebar-avatar').src = u.avatar;
+                document.getElementById('sidebar-trust').textContent = u.trust_score;
+                document.getElementById('sidebar-rating').textContent = u.rating || '5.0';
+
+                document.getElementById('mobile-avatar').src = u.avatar;
+                document.getElementById('mobile-swag').textContent = u.swagcoin;
+
+                document.getElementById('profile-page-name').textContent = u.username;
+                document.getElementById('profile-page-avatar').src = u.avatar;
+                document.getElementById('profile-page-trust').textContent = u.trust_score + '%';
+                document.getElementById('profile-page-rating').textContent = u.rating || '5.0';
+                document.getElementById('profile-page-swag').textContent = u.swagcoin;
+            },
+
+            openItemDetail(itemId) {
+                const item = this.state.items.find(i => i.item_id === itemId);
+                if(!item) return;
+
+                this.state.selectedTargetItem = item;
+                document.getElementById('detail-image').src = item.image;
+                document.getElementById('detail-title').textContent = item.title;
+                document.getElementById('detail-desc').textContent = item.desc;
+                document.getElementById('detail-est').textContent = item.estimated_value.toLocaleString();
+                document.getElementById('detail-mode').textContent = item.mode;
+                document.getElementById('detail-owner-name').textContent = item.owner.username;
+                document.getElementById('detail-owner-img').src = item.owner.avatar;
+                document.getElementById('detail-owner-trust').textContent = item.owner.trust_score;
+                document.getElementById('detail-owner-rating').textContent = item.owner.rating || '5.0';
+
+                ui.showModal('modal-item');
+            },
+
+            openAddItemModal() {
+                ui.showModal('modal-add-item');
+            },
+
+            openTopupModal() {
+                ui.showModal('modal-topup');
+            },
+
+            async submitNewItem() {
+                const title = document.getElementById('add-title').value;
+                const category = document.getElementById('add-category').value;
+                const estValue = document.getElementById('add-est-value').value;
+                const desc = document.getElementById('add-desc').value;
+
+                if(!title || !estValue) return ui.showToast('กรุณากรอกข้อมูลให้ครบถ้วน', 'error');
+
+                ui.setLoading(true);
+                const res = await api.post('/items/add', { title, category, estimated_value: parseInt(estValue), desc });
+                ui.setLoading(false);
+
+                if(res.success) {
+                    ui.showToast('ลงประกาศสิ่งของเรียบร้อย!', 'success');
+                    ui.closeModal('modal-add-item');
+                    this.loadFeed();
+                }
+            },
+
+            async submitTopup() {
+                const amount = parseInt(document.getElementById('topup-amount').value);
+                if(!amount || amount <= 0) return ui.showToast('กรุณาระบุจำนวนเงิน', 'error');
+
+                ui.setLoading(true);
+                const res = await api.post('/wallet/topup', { amount });
+                ui.setLoading(false);
+
+                if(res.success) {
+                    ui.showToast(res.message, 'success');
+                    this.state.user.swagcoin = res.new_balance;
+                    this.renderProfileData();
+                    ui.closeModal('modal-topup');
+                }
+            },
+
+            async loadTrades() {
+                const container = document.getElementById('trades-container');
+                container.innerHTML = '<div class="text-center py-8 text-xs text-muted">กำลังโหลดดีล...</div>';
+
+                const res = await api.get('/trades');
+                if(res.success) {
+                    container.innerHTML = '';
+                    res.data.forEach(trade => {
+                        const isAccepted = trade.status === 'ACCEPTED';
+                        container.innerHTML += `
+                            <div class="bg-white p-4 rounded-2xl shadow-card border border-gray-100">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded ${isAccepted ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}">${trade.status}</span>
+                                    <span class="text-[10px] text-muted">${new Date(trade.timestamp).toLocaleDateString()}</span>
+                                </div>
+                                <div class="flex gap-3 items-center">
+                                    <img src="${trade.targetItem ? trade.targetItem.image : ''}" class="w-14 h-14 rounded-xl object-cover">
+                                    <div class="flex-1">
+                                        <h4 class="font-bold text-xs line-clamp-1">${trade.targetItem ? trade.targetItem.title : 'สินค้า'}</h4>
+                                        <p class="text-[10px] text-muted">เจ้าของ: ${trade.targetOwner ? trade.targetOwner.username : '-'}</p>
+                                    </div>
+                                </div>
+                                ${isAccepted ? `<button onclick="app.openReviewModal('${trade.targetOwner ? trade.targetOwner.user_id : ''}')" class="w-full mt-3 py-2 bg-warning/10 text-warning border border-warning/30 rounded-xl text-xs font-bold hover:bg-warning hover:text-white transition"><i class="fas fa-star mr-1"></i> ให้คะแนนดีลนี้</button>` : ''}
+                            </div>
+                        `;
+                    });
+                }
+            },
+
+            async loadMyVault() {
+                const res = await api.get('/user/items');
+                if(res.success) {
+                    const container = document.getElementById('profile-tab-items');
+                    container.innerHTML = '';
+                    res.data.forEach(item => {
+                        container.innerHTML += `
+                            <div class="flex gap-3 bg-white p-3 rounded-2xl border border-gray-100 shadow-sm items-center">
+                                <img src="${item.image}" class="w-12 h-12 rounded-xl object-cover">
+                                <div class="flex-1">
+                                    <h4 class="font-bold text-xs">${item.title}</h4>
+                                    <p class="text-[10px] text-muted">Tier ${item.tier} • ${item.mode}</p>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+            },
+
+            async simulateQRScan() {
+                ui.setLoading(true);
+                const res = await api.post('/meetup/verify', { qr_code: 'VALID_QR' });
+                ui.setLoading(false);
+                if(res.success) {
+                    ui.showToast('การแลกเปลี่ยนเสร็จสมบูรณ์!', 'success');
+                    setTimeout(() => this.openReviewModal('U002'), 1000);
+                }
+            },
+
+            renderCategories(cats) {
+                const container = document.getElementById('categories-container');
+                container.innerHTML = '';
+                cats.forEach(c => {
+                    container.innerHTML += `
+                        <div onclick="app.filterByCategory('${c.category_name}')" class="flex flex-col items-center gap-1.5 min-w-[65px] cursor-pointer">
+                            <div class="w-14 h-14 rounded-2xl flex items-center justify-center ${c.color} shadow-sm hover:scale-105 transition">
+                                <i class="fas ${c.icon} text-xl"></i>
+                            </div>
+                            <span class="text-[10px] font-medium text-dark">${c.category_name}</span>
+                        </div>
+                    `;
+                });
+            },
+
+            filterByCategory(catName) {
+                this.state.filters.category = catName;
+                this.applyFilterLogic();
+                ui.showToast(`กรองหมวดหมู่: ${catName}`, 'info');
+            }
+        };
+
+        window.app = app;
+        window.ui = ui;
+        window.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
+</body>
+</html>
